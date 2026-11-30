@@ -22,6 +22,13 @@ image = pipeline("A photo of a cat wearing sunglasses")[0]
 image.save("output.png")
 ```
 
+> **A note on the examples here:** there are no sample images in this repo.
+> This is an infrastructure project that uses image generation as its
+> workload, so the interesting output is the measurements — how much memory it
+> uses, how long it takes, how many steps get skipped — not the pictures. See
+> [How to verify it works](#how-to-verify-it-works) for a script that runs the
+> whole thing and prints the results as plain text.
+
 ---
 
 ## Table of contents
@@ -36,6 +43,7 @@ image.save("output.png")
 - [The two backends](#the-two-backends)
 - [The whole flow, in one picture](#the-whole-flow-in-one-picture)
 - [Speed and memory numbers](#speed-and-memory-numbers)
+- [How to verify it works](#how-to-verify-it-works)
 - [Supported models](#supported-models)
 - [Presets](#presets)
 - [Saving an engine so you don't rebuild it](#saving-an-engine-so-you-dont-rebuild-it)
@@ -315,6 +323,81 @@ reliably on any machine with enough RAM to spare.
 
 You can reproduce these numbers yourself with `benchmarks/t4_benchmark_suite.py`.
 
+## How to verify it works
+
+If you want to see it run rather than take the tables on trust, there are three
+ways, in increasing order of effort.
+
+### The quick check
+
+This runs the whole pipeline and prints what happened as plain text. No image
+is saved — it generates them, measures them, and throws them away on purpose.
+
+```bash
+python examples/verification_run.py
+```
+
+```
+CHECK 1 - Model loads, shrinks to INT8, and fits in memory
+Load time            : 48.2 s
+VRAM after load      : 6.62 GB
+Limit                : 15.60 GB
+Headroom left        : 8.98 GB
+Result: PASS - model fits in the T4 budget
+
+CHECK 3 - Same seed gives the same result (reproducibility)
+Byte-for-byte same   : True
+Result: PASS - outputs are reproducible
+
+CHECK 4 - Feature cache is skipping work
+Cache hits           : 6
+Cache misses         : 2
+Hit rate             : 75.0%
+Result: PASS - the cache is being used
+
+SUMMARY
+  [PASS] Model loads and fits in the T4 budget
+  [PASS] Generates an image
+  [PASS] Same seed gives the same image
+  [PASS] Feature cache skips work
+  [PASS] Benchmark runs and stays in budget
+```
+
+The shape of the output is what matters here — the exact timings will differ
+on your machine. Run it yourself to get real numbers for whatever GPU you
+have.
+
+### The test suite
+
+504 tests. Most of them don't need a GPU.
+
+```bash
+pytest tests/unit -q                   # fast, no GPU needed
+pytest tests/property -q               # Hypothesis invariant checks
+pytest -m "not slow and not gpu" -q    # skip the slow and GPU-only ones
+```
+
+The property-based ones are the interesting ones. They check rules that should
+hold for *any* input — that VRAM accounting never goes over budget, that the
+cache never hands back a stale entry, that quantization error stays under the
+threshold. Those are the bugs that hide in edge cases.
+
+### The full benchmark
+
+```bash
+python benchmarks/t4_benchmark_suite.py
+```
+
+This prints a summary and writes two files: `benchmark_results.json` with the
+raw numbers and `BENCHMARK_REPORT.md` with a formatted report. Run it on a real
+T4 and the report is a ready-made results table.
+
+### Presenting this project
+
+If you need to show this to someone, [docs/PRESENTATION.md](docs/PRESENTATION.md)
+has the details: what order to present things in, which numbers to lead with,
+how to answer the hard questions, and what to leave out.
+
 ## Supported models
 
 - **SDXL-Turbo** (`stabilityai/sdxl-turbo`) — 4 steps, fastest
@@ -498,6 +581,7 @@ tests/              unit, property and integration tests
 examples/           runnable examples
 benchmarks/         the benchmark suite
 scripts/            standalone test scripts
+docs/               presentation notes and guides
 ```
 
 ## Roadmap
