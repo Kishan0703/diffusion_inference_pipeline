@@ -1,11 +1,9 @@
 # t4-diffusion
 
 Run Stable Diffusion on a free Google Colab T4 GPU without it running out of memory.
-
 Stable Diffusion normally needs a lot of GPU memory and a lot of time. Colab gives
 you a T4 for free, but that T4 is small and slow. This package makes Stable
 Diffusion fit on it.
-
 You write the same code you would write with HuggingFace `diffusers`. Nothing else
 changes.
 
