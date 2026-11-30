@@ -171,14 +171,24 @@ These are off the table because a T4 can't run them well.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to get set up.
-
 Things that would help most:
 
 1. **LCM-LoRA** — the v0.2.0 work above
 2. **Benchmark numbers** — run the benchmark suite on a real T4 and share them
 3. **Documentation** — clearer examples and walkthroughs
 4. **Tests** — more property tests for the tricky edges
+
+To get set up, clone the repo and install it with the dev extra:
+
+```bash
+git clone https://github.com/Kishan0703/diffusion_inference_pipeline.git
+cd diffusion_inference_pipeline
+pip install -e ".[dev]"
+```
+
+Then run the tests with `pytest`. Most of them don't need a GPU. The ones that
+do are marked `gpu`, so you can skip them with
+`pytest -m "not slow and not gpu"`.
 
 ---
 
