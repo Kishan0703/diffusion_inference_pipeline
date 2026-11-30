@@ -1,165 +1,190 @@
-# t4-diffusion Roadmap
+# Roadmap
 
-This document outlines planned features and research directions for the t4-diffusion package.
+What works now, and what's coming next.
 
-## Current Release (v0.1.0)
+## Right now (v0.1.0)
 
-### Supported Models
+### Models that work
+
 - **Stable Diffusion 1.5** (`runwayml/stable-diffusion-v1-5`)
 - **SDXL-Turbo** (`stabilityai/sdxl-turbo`)
 
-### Supported Resolutions
-- 512×512 (SD 1.5, SDXL-Turbo)
-- 768×768 (SD 1.5, SDXL-Turbo)
-- 1024×1024 (SDXL-Turbo - use with caution on T4)
+### Sizes that work
+
+| Size | Models |
+|---|---|
+| 512×512 | SD 1.5, SDXL-Turbo |
+| 768×768 | SD 1.5, SDXL-Turbo |
+| 1024×1024 | SDXL-Turbo only — tight on a T4 |
 
 ### Features
-- INT8 Post-Training Quantization via TensorRT Model Optimizer
-- DeepCache-style feature caching
-- VRAM monitoring with 15.6GB T4 limit enforcement
-- Fixed-resolution engine presets for optimal performance
-- Property-based testing for correctness guarantees
+
+- INT8 shrinking using the TensorRT Model Optimizer
+- Feature caching to skip repeated work
+- Memory monitoring that stops you at the 15.6 GB T4 limit
+- Presets for each model and size
+- Property-based tests to check the important things stay true
 
 ---
 
-## Planned: LCM/LCM-LoRA Support (v0.2.0)
+## Next: LCM and LCM-LoRA (v0.2.0)
 
-### Research Summary
+### Why
 
-**LCM (Latent Consistency Models)** are designed to be perturbation-resistant, making them excellent candidates for INT8 quantization. Key findings:
+LCM (Latent Consistency Models) are built to be hard to break. They need fewer
+steps than normal models and they hold up well when the numbers get smaller.
+That second part matters to us — it means INT8 shrinking is less likely to hurt
+the picture.
 
-1. **Quantization Compatibility**: OpenVINO/NNCF has demonstrated successful INT8 PTQ on LCM models with consistent generation results. LCM's training methodology makes it inherently robust to precision reduction.
+### What we found
 
-2. **Official TensorRT Support**: NVIDIA provides official TensorRT engines for SDXL-LCM and SDXL-LCM-LoRA at [stabilityai/stable-diffusion-xl-1.0-tensorrt](https://huggingface.co/stabilityai/stable-diffusion-xl-1.0-tensorrt).
+1. **Shrinking works.** OpenVINO and NNCF have both done INT8 on LCM models
+   successfully with the output still looking right. LCM's training method makes
+   it naturally resistant to losing precision.
 
-3. **Performance on A100/H100**: Official benchmarks show LCM with TensorRT achieves:
-   - A100: 426ms total for 4 steps at 1024×1024
-   - H100: 234ms total for 4 steps at 1024×1024
-   - T4 benchmarks not published, but expected ~1-2s for 4 steps at 512×512
+2. **NVIDIA supports it.** There are official TensorRT engines for SDXL-LCM and
+   SDXL-LCM-LoRA at
+   [stabilityai/stable-diffusion-xl-1.0-tensorrt](https://huggingface.co/stabilityai/stable-diffusion-xl-1.0-tensorrt).
 
-4. **LCM-LoRA Advantage**: LCM-LoRA is a universal acceleration module that can be applied to any SD/SDXL fine-tune, reducing steps from 25-50 to 2-8 steps.
+3. **It's fast on good GPUs.** NVIDIA's published numbers for LCM with
+   TensorRT, 4 steps at 1024×1024:
+   - A100: 426 ms total
+   - H100: 234 ms total
+   - T4: not published, but we expect around 1-2 seconds for 4 steps at
+     512×512
 
-### Planned Features
+4. **LCM-LoRA works on any model.** It's an add-on, not a whole new model, so
+   you can bolt it onto an SD or SDXL fine-tune. It cuts steps from 25-50 down
+   to 2-8.
 
-#### LCM-LoRA Integration
+### What we'd build
+
 ```python
-# Target API
+# The API we're aiming for
 from diffusion_trt import OptimizedPipeline, PipelineConfig
 
 config = PipelineConfig(
     model_id="stabilityai/stable-diffusion-xl-base-1.0",
     enable_int8=True,
     enable_caching=True,
-    use_lcm_lora=True,  # NEW: Auto-apply LCM-LoRA
-    num_inference_steps=4,  # LCM optimal: 2-8 steps
-    guidance_scale=1.5,  # LCM optimal: ~1.5
+    use_lcm_lora=True,      # NEW: applies LCM-LoRA for you
+    num_inference_steps=4,  # LCM likes 2-8 steps
+    guidance_scale=1.5,     # LCM likes about 1.5
 )
 
 pipeline = OptimizedPipeline.from_pretrained(config.model_id, config=config)
 ```
 
-#### Supported LCM-LoRA Variants
-- `latent-consistency/lcm-lora-sdxl` - For SDXL base
-- `latent-consistency/lcm-lora-sd15` - For SD 1.5 (if available)
+### Which LCM-LoRA versions
 
-#### Target Performance (T4 GPU)
-| Configuration | Steps | Target Latency | Resolution |
-|--------------|-------|----------------|------------|
-| SDXL + LCM-LoRA + INT8 | 4 | <1.5s | 512×512 |
-| SDXL + LCM-LoRA + INT8 | 4 | <2.5s | 768×768 |
-| SD 1.5 + LCM-LoRA + INT8 | 4 | <0.8s | 512×512 |
+- `latent-consistency/lcm-lora-sdxl` — for SDXL base
+- `latent-consistency/lcm-lora-sd15` — for SD 1.5, if it exists
 
-### Implementation Tasks
+### What we want it to hit on a T4
 
-1. **Add LCM-LoRA loader** to ModelLoader
-   - Auto-download from HuggingFace
-   - Merge LoRA weights with base model
-   - Support custom LoRA scale (default: 1.0)
+| Setup | Steps | Target time | Size |
+|---|---|---|---|
+| SDXL + LCM-LoRA + INT8 | 4 | under 1.5s | 512×512 |
+| SDXL + LCM-LoRA + INT8 | 4 | under 2.5s | 768×768 |
+| SD 1.5 + LCM-LoRA + INT8 | 4 | under 0.8s | 512×512 |
 
-2. **Add LCMScheduler support** to pipeline
-   - Detect LCM mode and switch scheduler
-   - Adjust default CFG scale to ~1.5
-   - Adjust default steps to 4
+### Tasks
 
-3. **Validate INT8 + LCM-LoRA combination**
-   - Ensure quantization doesn't degrade LCM quality
-   - Test with various prompts and seeds
-   - Measure VRAM usage on T4
+1. **Load LCM-LoRA** in the model loader
+   - Download it from HuggingFace automatically
+   - Merge the LoRA weights into the base model
+   - Let people pick how strong the LoRA is (default 1.0)
 
-4. **Add LCM presets** to presets.py
-   - `SDXL_LCM_512`, `SDXL_LCM_768`
-   - `SD15_LCM_512`
+2. **Support the LCMScheduler** in the pipeline
+   - Notice it's an LCM model and switch schedulers
+   - Default the guidance scale to about 1.5
+   - Default the steps to 4
 
----
+3. **Check INT8 and LCM-LoRA together**
+   - Make sure shrinking doesn't ruin the picture
+   - Try a bunch of prompts and seeds
+   - Measure memory on a T4
 
-## Planned: SDXL Lightning Support (v0.3.0)
-
-### Research Summary
-
-**SDXL-Lightning** by ByteDance is a progressive adversarial diffusion distillation model that achieves high-quality 1024px images in 2-8 steps.
-
-Key differences from LCM:
-- Uses adversarial training (vs consistency distillation)
-- Available as both full checkpoint and LoRA
-- Generally produces higher quality at same step count
-
-### Planned Features
-
-- Support for `ByteDance/SDXL-Lightning` LoRA variants (2-step, 4-step, 8-step)
-- Automatic scheduler configuration for Lightning
-- Comparison benchmarks: LCM vs Lightning on T4
+4. **Add LCM presets** to `presets.py`
+   - `SDXL_LCM_512`, `SDXL_LCM_768`, `SD15_LCM_512`
 
 ---
 
-## Planned: Hyper-SD Support (v0.4.0)
+## After that: SDXL-Lightning (v0.3.0)
 
-### Research Summary
+### Why
 
-**Hyper-SD** by ByteDance combines consistency distillation with adversarial training for even faster generation.
+SDXL-Lightning is from ByteDance. It uses a different training trick — it pits
+the model against itself to make it learn faster. It makes good 1024px images
+in 2-8 steps.
 
-### Planned Features
+### How it differs from LCM
 
-- Support for Hyper-SD LoRA variants
-- 1-step generation capability
-- Quality comparison with LCM and Lightning
+- LCM uses consistency distillation, Lightning uses adversarial training
+- It comes as a full model *and* as a LoRA
+- Usually looks better than LCM at the same number of steps
+
+### What we'd build
+
+- Support for the `ByteDance/SDXL-Lightning` LoRAs (2-step, 4-step, 8-step)
+- Set up the right scheduler automatically
+- Compare LCM and Lightning side by side on a T4
 
 ---
 
-## Not Planned (T4 Limitations)
+## Further out: Hyper-SD (v0.4.0)
 
-The following are explicitly NOT planned due to T4 VRAM constraints:
+### Why
 
-### SD3/SD3.5 Large
-- SD3.5 Large requires FP8 optimizations for best performance
-- T4 is Turing architecture (no FP8 Tensor Cores)
-- VRAM requirements exceed T4's 15.6GB for optimal quality
+Hyper-SD is also from ByteDance. It mixes consistency distillation with
+adversarial training, so it goes faster than either of the above.
 
-### FLUX Models
-- FLUX.1 models require 24GB+ VRAM for comfortable operation
-- Not suitable for free Colab T4 tier
+### What we'd build
 
-### 1024×1024 with Full Features
-- 1024×1024 + INT8 + caching approaches T4 VRAM limit
-- Recommend 512×512 or 768×768 for reliable operation
+- Support for Hyper-SD LoRAs
+- Generate images in a single step
+- Compare the quality of Hyper-SD, LCM and Lightning
+
+---
+
+## Things we won't do (T4 limits)
+
+These are off the table because a T4 can't run them well.
+
+### SD3 and SD3.5 Large
+
+- SD3.5 Large works best with FP8
+- The T4 is a Turing GPU, which has no FP8 tensor cores
+- It needs more VRAM than a T4's 15.6 GB
+
+### FLUX
+
+- FLUX.1 needs 24 GB of VRAM or more to run comfortably
+- There's no room for it on a free Colab T4
+
+### 1024×1024 with everything switched on
+
+- 1024×1024 plus INT8 plus caching gets right up against the limit
+- 512×512 or 768×768 is the safer choice
 
 ---
 
 ## Contributing
 
-We welcome contributions! Priority areas:
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to get set up.
 
-1. **LCM-LoRA integration** - Help implement v0.2.0 features
-2. **Benchmark data** - Run benchmarks on T4 and share results
-3. **Documentation** - Improve examples and tutorials
-4. **Testing** - Add more property tests for edge cases
+Things that would help most:
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+1. **LCM-LoRA** — the v0.2.0 work above
+2. **Benchmark numbers** — run the benchmark suite on a real T4 and share them
+3. **Documentation** — clearer examples and walkthroughs
+4. **Tests** — more property tests for the tricky edges
 
 ---
 
-## Version History
+## Version history
 
-- **v0.1.0** (Current): Initial release with SD 1.5, SDXL-Turbo, INT8, caching
-- **v0.2.0** (Planned): LCM-LoRA support
-- **v0.3.0** (Planned): SDXL-Lightning support
-- **v0.4.0** (Planned): Hyper-SD support
+- **v0.1.0** (current) — SD 1.5, SDXL-Turbo, INT8, feature caching
+- **v0.2.0** (planned) — LCM and LCM-LoRA
+- **v0.3.0** (planned) — SDXL-Lightning
+- **v0.4.0** (planned) — Hyper-SD

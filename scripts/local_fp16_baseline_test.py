@@ -1,13 +1,14 @@
 """
-Standalone local script to measure the FP16 baseline (no INT8 quantization
-at all) so backend speedups can be reported as real, measured multiples
-rather than qualitative claims.
+Local script that measures the plain FP16 baseline.
 
-Mirrors scripts/local_quanto_test.py and scripts/local_trt_test.py exactly
-(same model, steps, prompt, iteration counts) so the three results are
-directly comparable.
+Runs the model with no optimization at all, so the other backends have
+something real to be compared against. Without this, "faster" is just a claim.
 
-Usage:
+It does exactly what scripts/local_quanto_test.py and
+scripts/local_trt_test.py do — same model, same steps, same prompt, same
+number of runs — so all three numbers line up.
+
+Run it with:
     .venv/bin/python scripts/local_fp16_baseline_test.py
 """
 import logging

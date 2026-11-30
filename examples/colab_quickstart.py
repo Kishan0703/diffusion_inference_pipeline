@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """
-Google Colab Quickstart for diffusion-trt.
+Quickstart for running t4-diffusion on Google Colab's free tier.
 
-This script is designed to run in Google Colab's free tier with T4 GPU.
-It demonstrates the complete workflow from installation to image generation.
+Walks through the whole thing: install, check the GPU, generate an image.
 
-To use in Colab:
-1. Create a new notebook
-2. Enable GPU runtime (Runtime → Change runtime type → T4 GPU)
-3. Copy and paste each cell below
+To use it in Colab:
+1. Open a new notebook
+2. Turn on the GPU: Runtime -> Change runtime type -> T4 GPU
+3. Copy and paste the cells below
 
-Cell 1: Installation
+Cell 1: Install
 ---
 !pip install git+https://github.com/Kishan0703/diffusion_inference_pipeline.git
-!pip install hypothesis pytest  # For running tests
+!pip install hypothesis pytest  # for running the tests
 
-Cell 2: Verify GPU
+Cell 2: Check the GPU
 ---
 import torch
 print(f"CUDA available: {torch.cuda.is_available()}")

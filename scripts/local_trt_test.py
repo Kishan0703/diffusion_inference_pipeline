@@ -1,11 +1,13 @@
 """
-Standalone local test script to debug the INT8 quantization -> ONNX export ->
-TensorRT engine build pipeline on a local GPU (e.g., RTX 5080).
+Local test script for the TensorRT backend.
 
-This exercises the exact same code path as the Colab notebook but with full
-Python tracebacks instead of opaque Colab session crashes.
+Runs the full path — shrink to INT8, export to ONNX, build the engine — on a
+local GPU (like an RTX 5080).
 
-Usage:
+Use it when the Colab version just dies with no explanation. Here you get a
+real Python error telling you what went wrong.
+
+Run it with:
     .venv/bin/python scripts/local_trt_test.py
 """
 import logging

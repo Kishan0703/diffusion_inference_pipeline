@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-T4 Benchmark Suite for t4-diffusion.
+Benchmark suite for t4-diffusion.
 
-This script runs comprehensive benchmarks on T4 GPU to measure:
-- Latency (mean, p50, p95, p99)
-- Throughput (images/second)
-- VRAM usage (peak, allocated)
-- Speedup vs FP16 baseline
+Measures how fast the model runs and how much memory it uses. It reports:
 
-Configurations tested:
-- SD 1.5 at 512×512 with 20/50 steps
+- How long one image takes (average, and the middle/slowest cases)
+- How many images per second you get
+- Peak and leftover VRAM
+- How it compares to plain FP16 with no optimization
+
+Setups it tests:
+- SD 1.5 at 512×512 with 20 and 50 steps
 - SDXL-Turbo at 512×512 with 4 steps
 - SDXL base at 768×768 and 1024×1024 with 20 steps
 
-Usage:
+Run it with:
     python benchmarks/t4_benchmark_suite.py [--output results.json]
 """
 

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-Basic Optimization Example for diffusion-trt.
+Basic example for t4-diffusion.
 
-This example demonstrates the basic usage of the TensorRT Diffusion
-Optimization Pipeline for accelerated image generation on T4 GPUs.
+Shows the shortest path from nothing to a generated image: set up a config,
+load the model, and ask for a picture.
 
-Usage:
+Run it with:
     python examples/basic_optimization.py
 
-Requirements:
-    - NVIDIA GPU with CUDA support (T4 recommended)
-    - diffusion-trt package installed
-    - ~10GB free VRAM
+You need:
+    - an NVIDIA GPU with CUDA (a T4 is what this is built for)
+    - the diffusion-trt package installed
+    - about 10 GB of free VRAM
 """
 
 import torch

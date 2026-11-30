@@ -1,8 +1,8 @@
-# Contributing to t4-diffusion
+# Contributing
 
-Thanks for your interest in improving `t4-diffusion`. This project targets
-NVIDIA T4 GPUs on Google Colab's free tier, so most changes are judged by
-whether they keep working inside a 15.6GB VRAM and ~12GB host RAM budget.
+Thanks for helping out. This project is built for NVIDIA T4 GPUs on free
+Google Colab, so most changes get judged by one simple question: does it still
+work inside 15.6 GB of VRAM and about 12 GB of computer RAM?
 
 ## Getting set up
 
@@ -12,7 +12,7 @@ cd diffusion_inference_pipeline
 pip install -e ".[dev]"
 ```
 
-For the opt-in TensorRT backend, install the extra as well:
+If you want to work on the `tensorrt` backend, add that extra too:
 
 ```bash
 pip install -e ".[dev,tensorrt]"
@@ -22,65 +22,65 @@ pip install -e ".[dev,tensorrt]"
 
 ```bash
 pytest                                    # everything
-pytest tests/unit                         # fast unit tests
-pytest tests/property                     # property-based tests (Hypothesis)
-pytest -m "not slow and not gpu"          # skip the slow/GPU-marked tests
+pytest tests/unit                         # fast tests
+pytest tests/property                     # property-based tests
+pytest -m "not slow and not gpu"          # skip slow and GPU-only tests
 ```
 
-Tests are split into three groups:
+The tests live in three places:
 
-| Directory | Purpose |
+| Folder | What it is |
 |---|---|
-| `tests/unit` | Isolated tests for a single module, no GPU required |
-| `tests/property` | Hypothesis-driven invariant checks |
-| `tests/integration` | End-to-end runs, marked `slow` and/or `gpu` |
+| `tests/unit` | Tests for one file at a time. No GPU needed. |
+| `tests/property` | Uses Hypothesis to check rules that should hold for any input. |
+| `tests/integration` | Runs the whole thing end to end. |
 
-Most unit and property tests run without a GPU. The integration and
-performance tests need a CUDA device with roughly 10GB of free VRAM.
+Most unit and property tests run fine without a GPU. The integration and
+performance tests need a CUDA card with roughly 10 GB free.
 
-## Test markers
+## Test labels
 
-- `slow` — takes a noticeable amount of time
-- `gpu` — requires a CUDA-capable device
+- `slow` — takes a while to run
+- `gpu` — needs a GPU
 
-Please mark new long-running or GPU-dependent tests so contributors without a
-GPU can still run the suite.
+Please label new slow or GPU-only tests so people without a GPU can still run
+the suite.
 
 ## Code style
 
-- Format and lint with `ruff` before opening a pull request.
-- Keep type hints on public functions.
-- Docstrings should describe the behaviour, not restate the function name.
+- Run `ruff` to format and lint before opening a pull request.
+- Add type hints to public functions.
+- Write docstrings that explain what the code does, not just repeat its name.
 
-## Priority areas
+## What would help most
 
-1. **LCM-LoRA integration** — planned for v0.2.0, see the [Roadmap](ROADMAP.md).
-2. **Benchmark data** — running the suite on a real T4 and sharing the numbers
-   is genuinely useful, since the published figures cover only a handful of
-   configurations.
-3. **Documentation** — clearer examples and tutorials.
-4. **Testing** — more property tests, especially around the VRAM and
-   quantisation-error boundaries.
+1. **LCM-LoRA support** — planned for v0.2.0, details in the
+   [Roadmap](ROADMAP.md).
+2. **Benchmark results** — running the benchmark suite on a real T4 and
+   sharing the numbers helps a lot. Right now we've only published numbers for
+   a few setups.
+3. **Documentation** — better examples and walkthroughs.
+4. **More tests** — especially property tests around the memory limits and the
+   quality checks.
 
 ## Commit messages
 
-Use a short imperative summary, optionally scoped by area:
+Keep it short, and put the area in brackets:
 
 ```
 feat(quantizer): support min-max calibration
-fix(cache): release evicted tensors promptly
-docs: clarify the quanto vs tensorrt tradeoff
+fix(cache): free evicted tensors sooner
+docs: explain the quanto vs tensorrt difference
 ```
 
 ## Pull requests
 
-1. Open an issue first for anything larger than a bug fix.
-2. Keep the change focused — unrelated cleanups belong in a separate PR.
-3. Make sure `pytest` passes and new behaviour is covered by a test.
-4. Describe the effect on VRAM and host RAM usage if your change affects the
-   runtime path.
+1. Open an issue first if it's anything bigger than a bug fix.
+2. Keep it focused. Unrelated cleanups belong in a separate pull request.
+3. Make sure `pytest` passes and your change has a test.
+4. If your change touches the code that runs during generation, say what it does
+   to memory use.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the
-MIT License.
+By contributing, you agree that your work is licensed under the MIT License.

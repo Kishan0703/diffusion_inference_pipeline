@@ -1,13 +1,15 @@
 """
-Standalone local test script to exercise the default "quanto" INT8 backend
-(optimum-quanto weight-only quantization, no ONNX export, no TensorRT engine
-build) end-to-end on a local GPU.
+Local test script for the default "quanto" backend.
 
-This is the counterpart to scripts/local_trt_test.py, which exercises the
-opt-in "tensorrt" backend. Both scripts follow the same load -> optimize ->
-infer -> benchmark shape so results are directly comparable.
+Runs the default path end to end on a local GPU: shrink the model to INT8,
+then generate an image. There's no ONNX export and no engine build here,
+which is exactly why this one is safe to run on free Colab.
 
-Usage:
+This is the partner to scripts/local_trt_test.py, which tests the opt-in
+"tensorrt" backend. Both do the same steps in the same order, so the numbers
+you get from them can be compared directly.
+
+Run it with:
     .venv/bin/python scripts/local_quanto_test.py
 """
 import logging
