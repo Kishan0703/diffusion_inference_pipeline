@@ -134,7 +134,7 @@ shipped versions change per session and pinning causes ABI mismatches (e.g.
 
 ```bash
 git clone https://github.com/Kishan0703/diffusion_inference_pipeline.git
-cd t4-diffusion
+cd diffusion_inference_pipeline
 pip install -e ".[dev]"          # quanto backend (default)
 pip install -e ".[dev,tensorrt]" # + opt-in tensorrt backend
 ```
