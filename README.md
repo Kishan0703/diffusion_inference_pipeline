@@ -13,6 +13,7 @@ You write the same code you would write with HuggingFace `diffusers`. Nothing
 else changes.
 
 ```python
+
 from diffusion_trt import OptimizedPipeline, PipelineConfig
 
 config = PipelineConfig(model_id="stabilityai/sdxl-turbo")
